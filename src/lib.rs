@@ -24,7 +24,7 @@ impl AuthressSettings {
         AuthressSettings {
             client: reqwest::Client::new(),
 
-            authress_api_url: authress_api_url.to_owned(),
+            authress_api_url: authress_api_url.trim_end_matches('/').to_owned(),
             service_client_access_key: service_client_access_key            
         }
     }
@@ -71,5 +71,34 @@ impl AuthressClient {
             user_permissions: apis::user_permissions_api::UserPermissionsApi { configuration: configuration.clone() },
             users: apis::users_api::UsersApi { configuration: configuration.clone() },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request_url(api_url: &str) -> String {
+        AuthressSettings::new(api_url.to_string(), "access_key".to_string())
+            .get_request_builder(reqwest::Method::GET, "/v1/clients".to_string())
+            .build()
+            .expect("request should build")
+            .url()
+            .to_string()
+    }
+
+    #[test]
+    fn api_url_without_trailing_slash_is_used_as_is() {
+        assert_eq!(request_url("https://authress.company.com"), "https://authress.company.com/v1/clients");
+    }
+
+    #[test]
+    fn api_url_with_one_trailing_slash_does_not_double_the_slash() {
+        assert_eq!(request_url("https://authress.company.com/"), "https://authress.company.com/v1/clients");
+    }
+
+    #[test]
+    fn api_url_with_many_trailing_slashes_does_not_repeat_the_slash() {
+        assert_eq!(request_url("https://authress.company.com//"), "https://authress.company.com/v1/clients");
     }
 }

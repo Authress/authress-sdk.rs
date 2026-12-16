@@ -213,12 +213,29 @@ impl ServiceClientsApi {
 
     /// Create a new access key for the client so that a service can authenticate with Authress as that client. Using the client will allow delegation of permission checking of users. (Limited to 5 Active keys per client)
     pub async fn request_access_key(&self, client_id: String) -> Result<crate::models::ClientAccessKey, Error<RequestAccessKeyError>> {
+        self.post_access_key_request(client_id, None).await
+    }
+
+    /// Requests a new access key for the client using a public key you provide, instead of having Authress generate an EdDSA key pair. Optionally specify the algorithm of the key. Only `publicKey` and `algorithm` are sent, all other properties of the passed key are ignored because the API rejects read-only properties in requests.
+    pub async fn request_access_key_with_public_key(&self, client_id: String, client_access_key: crate::models::ClientAccessKey) -> Result<crate::models::ClientAccessKey, Error<RequestAccessKeyError>> {
+        let request_body = crate::models::ClientAccessKey {
+            public_key: client_access_key.public_key,
+            algorithm: client_access_key.algorithm,
+            ..Default::default()
+        };
+        self.post_access_key_request(client_id, Some(request_body)).await
+    }
+
+    async fn post_access_key_request(&self, client_id: String, request_body: Option<crate::models::ClientAccessKey>) -> Result<crate::models::ClientAccessKey, Error<RequestAccessKeyError>> {
         let local_var_configuration = &self.configuration;
 
         let local_var_client = &local_var_configuration.client;
 
         let local_var_uri_str = format!("{}/v1/clients/{clientId}/access-keys", "", clientId=crate::apis::urlencode(client_id));
-        let local_var_req_builder = local_var_configuration.get_request_builder(reqwest::Method::POST, local_var_uri_str);
+        let mut local_var_req_builder = local_var_configuration.get_request_builder(reqwest::Method::POST, local_var_uri_str);
+        if let Some(request_body) = &request_body {
+            local_var_req_builder = local_var_req_builder.json(request_body);
+        }
 
         let local_var_req = local_var_req_builder.build()?;
         let local_var_resp = local_var_client.execute(local_var_req).await?;

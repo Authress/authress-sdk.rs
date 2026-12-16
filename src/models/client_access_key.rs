@@ -8,8 +8,8 @@ pub struct ClientAccessKey {
     #[serde(rename = "keyId", skip_serializing_if = "Option::is_none")]
     pub key_id: Option<String>,
     /// The unique ID of the client.
-    #[serde(rename = "clientId")]
-    pub client_id: String,
+    #[serde(rename = "clientId", skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
     #[serde(rename = "generationDate", skip_serializing_if = "Option::is_none")]
     pub generation_date: Option<String>,
     /// The unencoded OAuth client secret used with the OAuth endpoints to request a JWT using the `client_credentials` grant type. Pass the clientId and the clientSecret to the documented /tokens endpoint.
@@ -31,7 +31,7 @@ impl ClientAccessKey {
     pub fn new(client_id: String) -> ClientAccessKey {
         ClientAccessKey {
             key_id: None,
-            client_id,
+            client_id: Some(client_id),
             generation_date: None,
             client_secret: None,
             access_key: None,
